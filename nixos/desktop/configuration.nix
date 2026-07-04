@@ -28,6 +28,7 @@
       ./monitoring     # Prometheus + Grafana + per-service exporters
       ./nightly-suspend.nix # Suspend at 02:00, RTC wake at 08:00 (with safety gates)
       ./nordvpn.nix         # NordVPN commercial VPN (NordLynx/WireGuard)
+      ./chords.nix          # Chords guitar/lyrics sync backend
     ];
 
   # Bootloader.

@@ -9,4 +9,5 @@ in
   "jellyfin-api-key.age".publicKeys = users;
   "cloudflared-token.age".publicKeys = users;
   "openclaw-gateway-token.age".publicKeys = users;
+  "chords-jwt.age".publicKeys = users;
 }
