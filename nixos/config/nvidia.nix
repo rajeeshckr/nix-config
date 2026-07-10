@@ -17,13 +17,20 @@
     enable32Bit = true; # required for Steam and other 32-bit apps
   };
 
-  # Load NVIDIA driver
+  # Keep "nvidia" here even though the desktop is driven by the AMD iGPU: the
+  # NixOS `hardware.nvidia` stack (kernel module + CUDA/UVM) is only built when
+  # "nvidia" is in `videoDrivers`. PRIME offload (below) makes the AMD iGPU the
+  # primary display GPU, so X/Wayland never render on the NVIDIA card — it stays
+  # fully dedicated to compute (ollama/vLLM) and is only used on demand via the
+  # `nvidia-offload` wrapper.
   services.xserver.videoDrivers = [ "nvidia" ];
 
-  # Use Xorg session for GNOME to avoid Wayland/NVIDIA issues.
-  # Renamed in 25.05+: `services.xserver.displayManager.gdm.*`
-  # → `services.displayManager.gdm.*`.
-  services.displayManager.gdm.wayland = false;
+  # Display now runs on the AMD iGPU, so the old Wayland/NVIDIA caveat no longer
+  # applies. Wayland must be on: GNOME 49 dropped the Xorg session, so forcing
+  # the GDM greeter onto X11 (`wayland = false`) made it fail to start
+  # ("gnome-session-x11@gnome-login.target not found") — no login screen at all.
+  # The GDM greeter runs on Wayland (amdgpu); XFCE sessions still run on Xorg.
+  services.displayManager.gdm.wayland = true;
 
   hardware = {
 
@@ -61,14 +68,19 @@
    #  persistencedSha256 = "sha256-G1V7JtHQbfnSRfVjz/LE2fYTlh9okpCbE4dfX9oYSg8=";
   # };
 
-#      prime = { 
-#            offload = {
- #     enable = true;
-  #    enableOffloadCmd = true;
-   # };
-        # Make sure to use the correct Bus ID values for your system!
- #       nvidiaBusId = "PCI:01:00.0";  # This is the Bus ID for your NVIDIA GPU.
-  #    };
+      # Drive the display off the AMD Raphael iGPU and keep the RTX 5070 Ti
+      # purely for compute. Bus IDs are decimal (lspci reports hex):
+      #   NVIDIA   01:00.0        -> PCI:1:0:0
+      #   AMD iGPU 10:00.0 (0x10) -> PCI:16:0:0
+      # `nvidia-offload <cmd>` runs a program on the NVIDIA GPU on demand.
+      prime = {
+        offload = {
+          enable = true;
+          enableOffloadCmd = true;
+        };
+        nvidiaBusId = "PCI:1:0:0";
+        amdgpuBusId = "PCI:16:0:0";
+      };
     };
   };
 
