@@ -203,12 +203,13 @@
   # Enable the X11 windowing system.
   services.xserver.enable = true;
 
-  # Enable the GNOME Desktop Environment.
-  # Renamed in 25.05+: `services.xserver.{displayManager,desktopManager}.*`
-  # → `services.{displayManager,desktopManager}.*` (display/desktop managers
-  # are no longer assumed to be xserver-specific).
-  services.displayManager.gdm.enable = true;
-  services.desktopManager.gnome.enable = true;
+  # The desktop is XFCE (see nixos/config/graphical/default.nix). Use LightDM as
+  # a lightweight, X11-native display manager. We deliberately avoid GDM: its
+  # greeter is gnome-shell, which pulls in the whole GNOME stack and lightly
+  # uses the NVIDIA GPU. With the display on the AMD iGPU via PRIME offload
+  # (nixos/config/nvidia.nix), LightDM's GTK greeter renders on the iGPU and
+  # leaves the RTX 5070 Ti fully dedicated to compute.
+  services.xserver.displayManager.lightdm.enable = true;
 
   # Configure keymap in X11
   services.xserver.xkb = {
@@ -258,12 +259,12 @@
   nixpkgs.config.allowUnfree = true;
 
 
-  # Disable GDM's idle auto-suspend (we don't want the box napping on its own),
-  # but allow members of `wheel` to suspend/hibernate explicitly via
-  # `systemctl suspend` (and via scheduled root system units, which bypass
-  # polkit anyway). This is what enables nightly suspend-to-RAM for power saving
-  # while keeping unprivileged sessions from putting the server to sleep.
-  services.displayManager.gdm.autoSuspend = false;
+  # We don't want the box napping on its own, but we allow members of `wheel`
+  # to suspend/hibernate explicitly via `systemctl suspend` (and via scheduled
+  # root system units, which bypass polkit anyway). This is what enables nightly
+  # suspend-to-RAM for power saving while keeping unprivileged sessions from
+  # putting the server to sleep. (LightDM has no idle auto-suspend of its own,
+  # unlike GDM which needed `autoSuspend = false` here.)
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
         if (action.id == "org.freedesktop.login1.suspend" ||

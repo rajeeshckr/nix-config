@@ -25,13 +25,6 @@
   # `nvidia-offload` wrapper.
   services.xserver.videoDrivers = [ "nvidia" ];
 
-  # Display now runs on the AMD iGPU, so the old Wayland/NVIDIA caveat no longer
-  # applies. Wayland must be on: GNOME 49 dropped the Xorg session, so forcing
-  # the GDM greeter onto X11 (`wayland = false`) made it fail to start
-  # ("gnome-session-x11@gnome-login.target not found") — no login screen at all.
-  # The GDM greeter runs on Wayland (amdgpu); XFCE sessions still run on Xorg.
-  services.displayManager.gdm.wayland = true;
-
   hardware = {
 
     nvidia = {
