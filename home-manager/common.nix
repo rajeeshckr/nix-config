@@ -138,7 +138,7 @@
       user.name = "rajeeshckr";
       user.email = "rajeesh.ckr@gmail.com";
       alias = {
-        "new" = "!git checkout -b sam.lockart/$1 && :";
+        "new" = "!git checkout -b rajeeshckr/$1 && :";
         "pl" = "!git fetch; git pull -r";
         "p" = "push";
         "untracked" = "ls-files --others --exclude-standard";

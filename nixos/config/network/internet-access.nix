@@ -1,5 +1,30 @@
 { config, pkgs, ... }:
 
+let
+  # X-Forwarded-* headers every Cloudflare-Tunnel-fronted vhost needs so the
+  # backend sees the real client scheme/host rather than the loopback hop.
+  forwardedHeaders = ''
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host  $host;
+  '';
+
+  # A loopback backend published through the Cloudflare Tunnel. HTTP/2 is
+  # disabled on every such vhost: the only HTTP/2 peer is cloudflared on the
+  # loopback hop (which gains nothing from h2 multiplexing), and turning it off
+  # sidesteps the nginx HPACK "HTTP/2 Bomb" memory-exhaustion DoS
+  # (blog.calif.io/p/codex-discovered-a-hidden-http2-bomb) — the max_headers
+  # fix only landed in mainline 1.29.8 and we're on the 1.28.x stable branch.
+  mkTunnelVhost = { port, vhostExtra ? "", locationExtra ? "" }: {
+    http2 = false;
+    extraConfig = vhostExtra;
+    locations."/" = {
+      proxyPass = "http://127.0.0.1:${toString port}";
+      proxyWebsockets = true;
+      extraConfig = forwardedHeaders + locationExtra;
+    };
+  };
+in
 {
   # Tailscale — overlay network used to reach LAN-only services
   # (radarr / sonarr / jackett / transmission etc.) from the road.
@@ -50,75 +75,40 @@
       # Vaultwarden (Bitwarden-compatible) — see nixos/desktop/vaultwarden.nix.
       # Bitwarden clients (browser ext, mobile, CLI) require HTTPS, so this
       # vhost is the only way to actually use the vault from outside the LAN.
-      # The websocket path piggybacks on the same port in modern vaultwarden
-      # — `proxyWebsockets` plus the Upgrade/Connection headers below cover
-      # both /api and /notifications/hub.
-      "vault.rajeeshckr.uk" = {
-        # HTTP/2 disabled: the only HTTP/2 peer would be cloudflared on the
-        # loopback hop, which gains nothing from h2 multiplexing. Leaving it
-        # off sidesteps the HPACK "HTTP/2 Bomb" memory-exhaustion DoS
-        # (blog.calif.io/p/codex-discovered-a-hidden-http2-bomb); the
-        # max_headers fix only landed in nginx mainline 1.29.8 and we're on
-        # the 1.28.x stable branch.
-        http2 = false;
+      # The websocket path piggybacks on the same port in modern vaultwarden,
+      # so proxyWebsockets (set by mkTunnelVhost) covers both /api and
+      # /notifications/hub.
+      "vault.rajeeshckr.uk" = mkTunnelVhost {
+        port = 8222;
         # Vaultwarden allows attachments up to 128 MiB by default, but
-        # Cloudflare Free caps request bodies at 100 MB — set the nginx
-        # limit below that so a 413 has a chance to come from us with a
-        # legible error rather than from Cloudflare's edge first.
-        extraConfig = ''
-          client_max_body_size 95M;
-        '';
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:8222";
-          proxyWebsockets = true;
-          extraConfig = ''
-            proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-            proxy_set_header X-Forwarded-Host  $host;
-          '';
-        };
+        # Cloudflare Free caps request bodies at 100 MB — set the nginx limit
+        # below that so a 413 has a chance to come from us with a legible error
+        # rather than from Cloudflare's edge first.
+        vhostExtra = "client_max_body_size 95M;";
       };
 
-      "jellyfin.rajeeshckr.uk" = {
-        # See the vault vhost above — HTTP/2 off to avoid the HPACK bomb DoS.
-        http2 = false;
-        extraConfig = ''
-          add_header X-Content-Type-Options "nosniff" always;
+      "jellyfin.rajeeshckr.uk" = mkTunnelVhost {
+        port = 8096;
+        vhostExtra = ''add_header X-Content-Type-Options "nosniff" always;'';
+        locationExtra = ''
+          proxy_set_header X-Forwarded-Protocol $scheme;
+          proxy_buffering off;
         '';
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:8096";
-          proxyWebsockets = true;
-          extraConfig = ''
-            proxy_set_header X-Forwarded-For      $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto    $scheme;
-            proxy_set_header X-Forwarded-Host     $host;
-            proxy_set_header X-Forwarded-Protocol $scheme;
-            proxy_buffering off;
-          '';
-        };
       };
 
       # OpenClaw agent gateway — see nixos/desktop/openclaw.nix. The built-in
-      # WebChat/Control UI lives at /openclaw and speaks WebSocket for the live
-      # chat stream, so proxyWebsockets is mandatory. The gateway binds loopback
-      # only; this vhost (reached via the Cloudflare Tunnel) is the public path.
-      # Locking down WHO can reach it is done at the Cloudflare Access layer, not
-      # here — this agent can run commands on the box.
-      "claw.rajeeshckr.uk" = {
-        # See the vault vhost above — HTTP/2 off to avoid the HPACK bomb DoS.
-        http2 = false;
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:18789";
-          proxyWebsockets = true;
-          extraConfig = ''
-            proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-            proxy_set_header X-Forwarded-Host  $host;
-            # Agent turns can stream for a while on a small local model.
-            proxy_read_timeout 600s;
-            proxy_buffering off;
-          '';
-        };
+      # WebChat/Control UI speaks WebSocket for the live chat stream (covered by
+      # proxyWebsockets). The gateway binds loopback only; this vhost (reached
+      # via the Cloudflare Tunnel) is the public path. Locking down WHO can
+      # reach it is done at the Cloudflare Access layer, not here — this agent
+      # can run commands on the box.
+      "claw.rajeeshckr.uk" = mkTunnelVhost {
+        port = 18789;
+        # Agent turns can stream for a while on a small local model.
+        locationExtra = ''
+          proxy_read_timeout 600s;
+          proxy_buffering off;
+        '';
       };
     };
   };

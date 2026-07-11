@@ -12,9 +12,12 @@
     autosuggestions.enable = true;
     syntaxHighlighting.enable = true;
 
-    ohMyZsh = {
+      ohMyZsh = {
         enable = true;
-        plugins = [ "git" "thefuck" ];
+        # `thefuck` plugin dropped: the tool was removed from nixpkgs 25.11
+        # (replaced system-wide by `pay-respects`), so the plugin only errored
+        # on shell startup.
+        plugins = [ "git" ];
         theme = "jonathan";
       };
       
