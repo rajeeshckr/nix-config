@@ -29,10 +29,12 @@
       ./nightly-suspend.nix # Suspend at 02:00, RTC wake at 08:00 (with safety gates)
       ./nordvpn.nix         # NordVPN commercial VPN (NordLynx/WireGuard)
       ./chords.nix          # Chords guitar/lyrics sync backend
+      ./home-assistant.nix  # Home Assistant home automation (PostgreSQL + tunnel vhost)
     ];
 
   # Bootloader.
   boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
   
   # Using default kernel for better NVIDIA driver compatibility.
@@ -194,8 +196,13 @@
   # enable docker support
   virtualisation.docker = {
     enable = true;
+    # nixpkgs' default `docker` moved to docker_28, which upstream marked
+    # insecure/unmaintained (Nov 2025). Pin the maintained docker_29 line.
+    # rootless carries its own package option that also defaults to docker_28.
+    package = pkgs.docker_29;
     rootless = {
       enable = true;
+      package = pkgs.docker_29;
       setSocketVariable = true;
     };
   };
