@@ -22,6 +22,12 @@
 # Health check:
 #   curl http://127.0.0.1:3100/api/health/readiness
 #
+# Backups:
+#   A compressed PostgreSQL dump runs daily at 03:45 and retains the most
+#   recent successful backup plus the preceding one in
+#   /srv/data/spliit/postgresql-backups. This is a local recovery copy, not an
+#   off-machine disaster-recovery backup.
+#
 # Spliit is intentionally account-free: group URLs act as bearer links. Share
 # them only with participants you trust. Receipt uploads and AI receipt/category
 # extraction remain off until S3/OpenAI-compatible credentials are deliberately
@@ -61,7 +67,22 @@ in
   systemd.tmpfiles.rules = [
     "d ${dataDir}       0750 spliit spliit - -"
     "d ${dataDir}/cache 0750 spliit spliit - -"
+    "d /srv/data        0755 root    root    - -"
+    "d /srv/data/spliit 0700 postgres postgres - -"
   ];
+
+  # NixOS's built-in PostgreSQL backup service writes atomically, compresses
+  # dumps with zstd, and rotates the prior successful dump to `.prev`. Keeping
+  # this Spliit-only avoids unexpectedly changing the backup policy for
+  # Authentik and Home Assistant, which share the same PostgreSQL instance.
+  services.postgresqlBackup = {
+    enable = true;
+    databases = [ "spliit" ];
+    location = "/srv/data/spliit/postgresql-backups";
+    startAt = "*-*-* 03:45:00";
+    compression = "zstd";
+    compressionLevel = 6;
+  };
 
   virtualisation.oci-containers.containers.spliit = {
     # Current upstream linux/amd64 release, pinned by digest for repeatable
