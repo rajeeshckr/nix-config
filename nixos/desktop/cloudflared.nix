@@ -40,6 +40,8 @@
 #   jellyfin.rajeeshckr.uk → HTTP → localhost:80
 #   vault.rajeeshckr.uk    → HTTP → localhost:80
 #   claw.rajeeshckr.uk     → HTTP → localhost:80  (OpenClaw agent; see openclaw.nix)
+#   ha.rajeeshckr.uk       → HTTP → localhost:80  (Home Assistant; see home-assistant.nix)
+#   spliit.rajeeshckr.uk   → HTTP → localhost:80  (Spliit expense sharing; see spliit.nix)
 #   ssh.rajeeshckr.uk      → SSH  → localhost:22
 #
 # IMPORTANT for claw.rajeeshckr.uk: this fronts an agent that can run commands

@@ -1,27 +1,27 @@
 { config, pkgs, ... }:
 
 let
-  # X-Forwarded-* headers every Cloudflare-Tunnel-fronted vhost needs so the
-  # backend sees the real client scheme/host rather than the loopback hop.
-  forwardedHeaders = ''
-    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-Host  $host;
-  '';
-
   # A loopback backend published through the Cloudflare Tunnel. HTTP/2 is
   # disabled on every such vhost: the only HTTP/2 peer is cloudflared on the
   # loopback hop (which gains nothing from h2 multiplexing), and turning it off
   # sidesteps the nginx HPACK "HTTP/2 Bomb" memory-exhaustion DoS
   # (blog.calif.io/p/codex-discovered-a-hidden-http2-bomb) — the max_headers
   # fix only landed in mainline 1.29.8 and we're on the 1.28.x stable branch.
+  #
+  # The X-Forwarded-For/Proto/Host headers a backend needs are supplied once by
+  # `recommendedProxySettings` (set below), which injects a proxy_set_header
+  # snippet into every proxied location. We deliberately do NOT re-set them here:
+  # nginx emits *both* copies of a same-name proxy_set_header at the same level,
+  # so a duplicate produces e.g. `X-Forwarded-Proto: http, http`. Most backends
+  # ignore that, but Home Assistant's http.forwarded middleware rejects it with a
+  # 400 ("Incorrect number of elements in X-Forward-Proto. Expected 1 or 4, got 2").
   mkTunnelVhost = { port, vhostExtra ? "", locationExtra ? "" }: {
     http2 = false;
     extraConfig = vhostExtra;
     locations."/" = {
       proxyPass = "http://127.0.0.1:${toString port}";
       proxyWebsockets = true;
-      extraConfig = forwardedHeaders + locationExtra;
+      extraConfig = locationExtra;
     };
   };
 in
@@ -61,6 +61,7 @@ in
   #     jellyfin.rajeeshckr.uk   ← this file
   #     vault.rajeeshckr.uk      ← this file
   #     claw.rajeeshckr.uk       ← this file (OpenClaw agent; see nixos/desktop/openclaw.nix)
+  #     ha.rajeeshckr.uk         ← this file (Home Assistant; see nixos/desktop/home-assistant.nix)
   #     auth.rajeeshckr.uk       ← nixos/desktop/authentik.nix
   #     grafana.rajeeshckr.uk    ← nixos/desktop/monitoring/default.nix
   #     ssh.rajeeshckr.uk        ← SSH→localhost:22, not nginx (see cloudflared.nix)
@@ -109,6 +110,21 @@ in
           proxy_read_timeout 600s;
           proxy_buffering off;
         '';
+      };
+
+      # Home Assistant — see nixos/desktop/home-assistant.nix. HA binds
+      # loopback only; this vhost (via the Cloudflare Tunnel) is the sole
+      # reachable path. The frontend uses WebSockets heavily for live state
+      # updates (covered by proxyWebsockets in mkTunnelVhost).
+      "ha.rajeeshckr.uk" = mkTunnelVhost {
+        port = 8123;
+      };
+
+      # Spliit — self-hosted expense sharing. The app itself listens only on
+      # loopback (:3100); Cloudflare terminates TLS and nginx proxies this
+      # hostname to it. See nixos/desktop/spliit.nix for the database setup.
+      "spliit.rajeeshckr.uk" = mkTunnelVhost {
+        port = 3100;
       };
     };
   };

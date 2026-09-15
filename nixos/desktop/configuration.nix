@@ -23,6 +23,7 @@
       ./media-rename.nix
       ./swe-bench.nix  # SWE-bench AI coding benchmarks with vLLM
       ./spliteasy.nix  # SplitEasy expense splitting backend
+      ./spliit.nix     # Spliit expense-sharing service
       ./vaultwarden.nix # Self-hosted Bitwarden-compatible password manager
       ./authentik.nix  # Authentik SSO/IdP (OIDC + nginx forward-auth outpost)
       ./monitoring     # Prometheus + Grafana + per-service exporters
@@ -148,6 +149,9 @@
     gnupg
 
     # dev
+    # OpenAI Codex CLI (pinned official binary in pkgs/codex — nixpkgs lags).
+    # Needed on PATH for the Codex IDE over Remote SSH to 192.168.1.30.
+    codex
     wireshark
     wineWowPackages.stable
     winetricks

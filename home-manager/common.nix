@@ -19,7 +19,6 @@
     ./config/firefox.nix
     ./config/vscode.nix
     ./config/vim.nix
-    ./config/kubernetes.nix
   ];
 
   nixpkgs = {
