@@ -519,28 +519,18 @@
     },
 
     {
-      "id": 700, "type": "row", "title": "Database (Immich Postgres)",
+      "id": 700, "type": "row", "title": "Database (PostgreSQL)",
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 51 }, "collapsed": false, "panels": []
     },
     {
       "id": 60,
       "type": "stat",
       "title": "Active connections",
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 52 },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 52 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "sum(pg_stat_activity_count)" }],
+      "targets": [{ "refId": "A", "expr": "sum(pg_stat_activity_count{datname!=\"immich\"})" }],
       "fieldConfig": { "defaults": { "unit": "short" } },
       "options": { "graphMode": "area", "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "" } }
-    },
-    {
-      "id": 61,
-      "type": "stat",
-      "title": "Immich DB size",
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 52 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "pg_database_size_bytes{datname=\"immich\"}" }],
-      "fieldConfig": { "defaults": { "unit": "bytes" } },
-      "options": { "graphMode": "none", "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "" } }
     },
     {
       "id": 62,
@@ -549,8 +539,8 @@
       "gridPos": { "h": 6, "w": 12, "x": 12, "y": 52 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "refId": "A", "expr": "rate(pg_stat_database_xact_commit{datname!~\"template.*|postgres\"}[2m])",   "legendFormat": "{{datname}} commit" },
-        { "refId": "B", "expr": "rate(pg_stat_database_xact_rollback{datname!~\"template.*|postgres\"}[2m])", "legendFormat": "{{datname}} rollback" }
+        { "refId": "A", "expr": "rate(pg_stat_database_xact_commit{datname!~\"template.*|postgres|immich\"}[2m])",   "legendFormat": "{{datname}} commit" },
+        { "refId": "B", "expr": "rate(pg_stat_database_xact_rollback{datname!~\"template.*|postgres|immich\"}[2m])", "legendFormat": "{{datname}} rollback" }
       ],
       "fieldConfig": { "defaults": { "unit": "ops" } }
     },
@@ -651,6 +641,771 @@
         { "refId": "C", "expr": "nginx_connections_waiting", "legendFormat": "waiting" }
       ],
       "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 1000,
+      "type": "row",
+      "title": "Jellyfin \u2014 viewers and library",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 84
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 1001,
+      "type": "stat",
+      "title": "Jellyfin collector",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 0,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_collection_success{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Online",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1002,
+      "type": "stat",
+      "title": "Playing",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_playing_sessions{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1003,
+      "type": "stat",
+      "title": "Paused",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_paused_sessions{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1004,
+      "type": "stat",
+      "title": "Transcoding",
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 9,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_transcoding_sessions{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1005,
+      "type": "stat",
+      "title": "Movies",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_library_items{instance=\"$instance\",kind=\"movies\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1006,
+      "type": "stat",
+      "title": "TV series",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_library_items{instance=\"$instance\",kind=\"series\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1007,
+      "type": "stat",
+      "title": "Episodes",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 85
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_library_items{instance=\"$instance\",kind=\"episodes\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1008,
+      "type": "table",
+      "title": "Who's watching now",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 89
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Current Jellyfin playback, including paused sessions. Shows now regardless of the dashboard time range. No rows means no current playback when the collector is Online.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_playback_info{instance=\"$instance\"}",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true
+            },
+            "indexByName": {
+              "user": 0,
+              "title": 1,
+              "state": 2,
+              "play_method": 3,
+              "client": 4,
+              "device": 5,
+              "Value": 6
+            },
+            "renameByName": {
+              "user": "User",
+              "title": "Movie / episode",
+              "state": "Status",
+              "play_method": "Playback",
+              "client": "App",
+              "device": "Device",
+              "Value": "Streams"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 1009,
+      "type": "timeseries",
+      "title": "Playback sessions over time",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 97
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jellyfin_playing_sessions{instance=\"$instance\"}",
+          "legendFormat": "Playing"
+        },
+        {
+          "refId": "B",
+          "expr": "jellyfin_paused_sessions{instance=\"$instance\"}",
+          "legendFormat": "Paused"
+        },
+        {
+          "refId": "C",
+          "expr": "jellyfin_transcoding_sessions{instance=\"$instance\"}",
+          "legendFormat": "Transcoding"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        }
+      }
+    },
+    {
+      "id": 1010,
+      "type": "row",
+      "title": "NVIDIA GPU \u2014 whole host",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 103
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 1011,
+      "type": "stat",
+      "title": "GPU collector",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 104
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_collection_success{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Online",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1012,
+      "type": "stat",
+      "title": "GPU load",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 104
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_utilization_percent{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1013,
+      "type": "stat",
+      "title": "VRAM used",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 104
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_memory_used_bytes{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1014,
+      "type": "stat",
+      "title": "VRAM total",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 104
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_memory_total_bytes{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1015,
+      "type": "stat",
+      "title": "GPU temperature",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 104
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_temperature_celsius{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1016,
+      "type": "stat",
+      "title": "GPU power",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 104
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_power_watts{instance=\"$instance\"}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt"
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 1017,
+      "type": "timeseries",
+      "title": "GPU / video engine utilization",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 108
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_utilization_percent{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}} compute"
+        },
+        {
+          "refId": "B",
+          "expr": "gpu_encoder_utilization_percent{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}} encode"
+        },
+        {
+          "refId": "C",
+          "expr": "gpu_decoder_utilization_percent{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}} decode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        }
+      }
+    },
+    {
+      "id": 1018,
+      "type": "timeseries",
+      "title": "GPU memory",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 108
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_memory_used_bytes{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}} used"
+        },
+        {
+          "refId": "B",
+          "expr": "gpu_memory_total_bytes{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}} total"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        }
+      }
+    },
+    {
+      "id": 1019,
+      "type": "timeseries",
+      "title": "GPU temperature",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 114
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_temperature_celsius{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": 0
+        }
+      }
+    },
+    {
+      "id": 1020,
+      "type": "timeseries",
+      "title": "GPU power",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 114
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gpu_power_watts{instance=\"$instance\"}",
+          "legendFormat": "GPU {{gpu}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "min": 0
+        }
+      }
     }
   ]
 }

@@ -24,6 +24,7 @@ in {
     settings = {
       home = "/srv/data/transmission";
       download-dir = "/media/downloads";
+      download-queue-size = 15;
       incomplete-dir = "/media/transmission/.incomplete";
       trash-original-torrent-files = true;
       rpc-bind-address = "0.0.0.0";

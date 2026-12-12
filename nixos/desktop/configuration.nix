@@ -15,6 +15,7 @@
       ../config/llm.nix
       ./hardware-configuration.nix
       ./transmission.nix
+      ./update-check.nix # Weekly isolated update builds; explicit backed-up deployment
       ./media.nix 
       ./samba.nix
       ./cloudflared.nix # Cloudflare Tunnel — outbound public-host reach under CGNAT

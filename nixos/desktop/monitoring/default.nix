@@ -55,11 +55,9 @@
 #      individual *arr/exportarr panels start populating once Sonarr and
 #      Radarr have run at least once (the API key is read from their
 #      config.xml at exporter start).
-#   3. Jellyfin's native /metrics is disabled by default. To enable it
-#      later, set <EnableMetrics>true</EnableMetrics> in
-#      /srv/data/jellyfin/config/network.xml, restart jellyfin, then
-#      uncomment the jellyfin scrape job below. Until then we fall back
-#      to a blackbox probe (just up/down + latency).
+#   3. media-metrics uses Jellyfin's authenticated API and nvidia-smi on
+#      loopback :9710. It reuses the agenix API key without enabling a
+#      public /metrics endpoint. Viewing labels follow the 30-day retention.
 
 let
   # Port choices avoid existing collisions on this host:
@@ -91,6 +89,51 @@ let
   '';
 in
 {
+  # Retire the service-only dashboard deployment when a full rebuild installs
+  # this configuration, so future Grafana updates use the generated unit.
+  system.activationScripts.grafana-dashboard-unit.text = ''
+    unit=/etc/systemd/system.control/grafana.service
+    if [ "$(readlink "$unit" 2>/dev/null || true)" = /nix/var/nix/gcroots/grafana-dashboard-unit/grafana.service ]; then
+      rm "$unit"
+      rm -f /nix/var/nix/gcroots/grafana-dashboard-unit
+    fi
+  '';
+
+  system.activationScripts.media-monitoring-units.text = ''
+    for name in media-metrics prometheus; do
+      unit="/etc/systemd/system.control/$name.service"
+      if [ "$(readlink "$unit" 2>/dev/null || true)" = "/nix/var/nix/gcroots/media-monitoring-$name/$name.service" ]; then
+        rm "$unit"
+        rm -f "/nix/var/nix/gcroots/media-monitoring-$name"
+      fi
+    done
+    link=/etc/systemd/system.control/multi-user.target.wants/media-metrics.service
+    if [ "$(readlink "$link" 2>/dev/null || true)" = ../media-metrics.service ]; then
+      rm "$link"
+    fi
+  '';
+
+  systemd.services.media-metrics = {
+    description = "Local Jellyfin playback and NVIDIA GPU metrics";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" "jellyfin.service" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.python3}/bin/python3 ${./media-metrics.py}";
+      EnvironmentFile = config.age.secrets.jellyfin-api-key.path;
+      DynamicUser = true;
+      Restart = "on-failure";
+      RestartSec = "5s";
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      # nvidia-smi needs the real NVIDIA device nodes.
+      PrivateDevices = false;
+      RestrictAddressFamilies = [ "AF_INET" "AF_UNIX" ];
+      UMask = "0077";
+    };
+  };
+
   # OIDC client id + secret live in the agenix-encrypted env file, mounted
   # into grafana via `environmentFile` below. Grafana auto-honours the
   # GF_<SECTION>_<KEY> env-var convention so we don't repeat the values
@@ -331,6 +374,14 @@ in
 
     scrapeConfigs = [
       {
+        job_name = "media-metrics";
+        scrape_interval = "30s";
+        scrape_timeout = "20s";
+        static_configs = [
+          { targets = [ "127.0.0.1:9710" ]; labels.instance = "nixos"; }
+        ];
+      }
+      {
         job_name = "prometheus";
         static_configs = [
           { targets = [ "127.0.0.1:${toString ports.prometheus}" ];
@@ -422,16 +473,6 @@ in
             replacement = "127.0.0.1:${toString ports.blackbox}"; }
         ];
       }
-      # Jellyfin native /metrics — uncomment after enabling
-      # <EnableMetrics>true</EnableMetrics> in network.xml.
-      # {
-      #   job_name = "jellyfin";
-      #   scrape_interval = "30s";
-      #   metrics_path = "/metrics";
-      #   static_configs = [
-      #     { targets = [ "127.0.0.1:8096" ]; labels.instance = "nixos"; }
-      #   ];
-      # }
     ];
 
     rules = [
