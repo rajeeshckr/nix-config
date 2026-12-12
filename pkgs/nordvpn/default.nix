@@ -19,7 +19,7 @@
 }:
 
 let
-  version = "5.0.0";
+  version = "6.2.0";
 
   nordvpn-base = stdenv.mkDerivation {
     pname = "nordvpn-base";
@@ -27,7 +27,7 @@ let
 
     src = fetchurl {
       url = "https://repo.nordvpn.com/deb/nordvpn/debian/pool/main/n/nordvpn/nordvpn_${version}_amd64.deb";
-      hash = "sha256:01j4vsn46xi316i77n97p6rqc9bkgp5adzvv4z47ss8601cgkgqp";
+      hash = "sha256-U5H98Q/l/PQEThI3nJ3Op4VlhclShByvafF6YpK9GJk=";
     };
 
     nativeBuildInputs = [ dpkg ];

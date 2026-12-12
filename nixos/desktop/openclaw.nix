@@ -51,11 +51,27 @@ let
   publicOrigin = "https://claw.rajeeshckr.uk";
   stateDir = "/var/lib/openclaw";
   workspace = "${stateDir}/workspace";
+  # nixpkgs builds the gateway and UI separately. Give both the same
+  # reproducible timestamp so the gateway accepts its bundled UI assets.
+  openclawPackage = pkgs.unstable.openclaw.overrideAttrs (old: {
+    preBuild = (old.preBuild or "") + ''
+      export OPENCLAW_BUILD_TIMESTAMP="$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%S.000Z)"
+    '';
+  });
 
   # Declarative OpenClaw config. Written to ~/.openclaw/openclaw.json on each
   # start (our source of truth; OpenClaw keeps mutable state — sessions,
   # models.json — in sibling files it manages itself).
   openclawConfig = {
+    # Preserve the doctor migration decisions when preStart regenerates config.
+    meta.migrations = {
+      webhookListeners = true;
+      modelPolicyAllowlist = true;
+      utilityModelSeparation = true;
+    };
+    plugins.entries.ollama.enabled = true;
+    agents.entries.main = { };
+
     gateway = {
       mode = "local";
       bind = "loopback"; # 127.0.0.1 only; nginx fronts it
@@ -255,7 +271,7 @@ in
   '';
 
   # `openclaw` CLI handy for debugging (openclaw doctor / models status / etc.).
-  environment.systemPackages = [ pkgs.unstable.openclaw ];
+  environment.systemPackages = [ openclawPackage ];
 
   systemd.services.openclaw = {
     description = "OpenClaw agent gateway";
@@ -275,7 +291,7 @@ in
       EnvironmentFile = config.age.secrets.openclaw-gateway-token.path;
 
       ExecStartPre = "${preStart}";
-      ExecStart = "${pkgs.unstable.openclaw}/bin/openclaw gateway --port ${toString port}";
+      ExecStart = "${openclawPackage}/bin/openclaw gateway --port ${toString port}";
 
       Restart = "always";
       RestartSec = "5s";

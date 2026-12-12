@@ -7,7 +7,6 @@
     package = pkgs.unstable.ollama-cuda;
     port = 11434;
     host = "0.0.0.0";
-    acceleration = "cuda";
     openFirewall = true;
     # gemma4's system prompt (AGENTS.md + tools) exceeds ollama's default 2048
     # context; without this the model truncates and returns nothing.

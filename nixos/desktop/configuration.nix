@@ -44,6 +44,8 @@
   # boot.kernelPackages = pkgs.linuxPackages;
 
   networking.hostName = "nixos"; # Define your hostname.
+  # Keep the running D-Bus implementation when activating a release upgrade.
+  services.dbus.implementation = "dbus";
   networking.hostId = "cc74da59";
 
   networking.networkmanager.enable = true;  # Easiest to use and most distros use this by default.
@@ -154,7 +156,7 @@
     # Needed on PATH for the Codex IDE over Remote SSH to 192.168.1.30.
     codex
     wireshark
-    wineWowPackages.stable
+    wineWow64Packages.stable
     winetricks
     glances
 

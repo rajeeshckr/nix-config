@@ -947,7 +947,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "jellyfin_playback_info{instance=\"$instance\"}",
+          "expr": "jellyfin_playback_info{instance=\"$instance\"} or label_replace(((jellyfin_playing_sessions{instance=\"$instance\"} == 0) and on(instance) (jellyfin_paused_sessions{instance=\"$instance\"} == 0) and on(instance) (jellyfin_collection_success{instance=\"$instance\"} == 1)), \"state\", \"Nobody watching right now\", \"instance\", \".*\") or label_replace(((jellyfin_collection_success{instance=\"$instance\"} == 0) or on(instance) (up{job=\"media-metrics\",instance=\"$instance\"} == 0)), \"state\", \"Collector unavailable\", \"instance\", \".*\")",
           "instant": true,
           "format": "table"
         }
@@ -1038,7 +1038,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 103
+        "y": 111
       },
       "collapsed": false,
       "panels": []
@@ -1051,7 +1051,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 104
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1103,7 +1103,7 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 104
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1140,7 +1140,7 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 104
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1177,7 +1177,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 104
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1214,7 +1214,7 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 104
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1251,7 +1251,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 104
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1288,7 +1288,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 108
+        "y": 116
       },
       "datasource": {
         "type": "prometheus",
@@ -1326,7 +1326,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 108
+        "y": 116
       },
       "datasource": {
         "type": "prometheus",
@@ -1359,7 +1359,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 114
+        "y": 122
       },
       "datasource": {
         "type": "prometheus",
@@ -1387,7 +1387,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 114
+        "y": 122
       },
       "datasource": {
         "type": "prometheus",
@@ -1404,6 +1404,102 @@
         "defaults": {
           "unit": "watt",
           "min": 0
+        }
+      }
+    },
+    {
+      "id": 1021,
+      "type": "timeseries",
+      "title": "Playing streams by user",
+      "description": "Concurrent unpaused playback sampled every 30 seconds, not completed watches. Gaps mean no observed playing session for that label or missing collection. History is available only since collection began.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 103
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (user) (jellyfin_playback_info{instance=\"$instance\",state=\"Playing\"})",
+          "legendFormat": "{{user}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "spanNulls": false
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 1022,
+      "type": "timeseries",
+      "title": "Playing streams by movie / episode",
+      "description": "Concurrent unpaused playback sampled every 30 seconds, not completed watches. Gaps mean no observed playing session for that label or missing collection. History is available only since collection began.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 103
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (title) (jellyfin_playback_info{instance=\"$instance\",state=\"Playing\"})",
+          "legendFormat": "{{title}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "spanNulls": false
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     }

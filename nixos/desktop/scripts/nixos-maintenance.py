@@ -84,7 +84,8 @@ def check():
             if result.returncode not in (0, 1):
                 raise RuntimeError('Could not compare lock files')
         run('nix', 'build', f'path:{source}#nixosConfigurations.nixos.config.system.build.toplevel',
-            '--out-link', str(candidate / 'system'), '--print-build-logs')
+            '--out-link', str(candidate / 'system'), '--print-build-logs',
+            '--max-jobs', '1', '--cores', '2')
         report.update(status='ready', system=os.path.realpath(candidate / 'system'))
     except BaseException as exc:
         report.update(status='failed', error=str(exc))

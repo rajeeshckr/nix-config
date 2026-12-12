@@ -4,6 +4,7 @@
 run is caught up after boot. It updates **all** flake inputs, including
 `nixpkgs-unstable`, in a root-only snapshot and builds a candidate system.
 It does not activate that system, reboot, or modify `/etc/nixos/flake.lock`.
+Builds use one job with two cores to limit memory use during CUDA compilation.
 The snapshot includes tracked working-tree changes; inspect `source_changes`
 in the report before approving a candidate. New files must be staged first.
 
@@ -59,5 +60,5 @@ generation rollback alone does not roll back application databases.
 For an urgent security fix, start the check immediately instead of waiting for
 Sunday, review the candidate and deploy it using the same backup/check workflow.
 This timer does not monitor upstream advisories, upgrade pinned container images,
-or change release branches. The current `nixos-25.11` input is end-of-life;
-migrating NixOS and Home Manager to a supported release remains separate work.
+or change release branches. NixOS and Home Manager follow the `26.11` release;
+future release upgrades still require an explicit branch migration.

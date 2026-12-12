@@ -6,6 +6,7 @@ in
   "hugging-face-ro-token.age".publicKeys = users;
   "authentik-env.age".publicKeys = users;
   "grafana-oauth.age".publicKeys = users;
+  "grafana-secret-key.age".publicKeys = users;
   "jellyfin-api-key.age".publicKeys = users;
   "cloudflared-token.age".publicKeys = users;
   "openclaw-gateway-token.age".publicKeys = users;

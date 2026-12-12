@@ -144,6 +144,13 @@ in
     group = "grafana";
     mode = "0400";
   };
+  # Preserve the existing database encryption key across the 26.11 upgrade.
+  age.secrets.grafana-secret-key = {
+    file = ../../../secrets/grafana-secret-key.age;
+    owner = "grafana";
+    group = "grafana";
+    mode = "0400";
+  };
 
   # File containing GF_AUTH_GENERIC_OAUTH_CLIENT_ID and ..._CLIENT_SECRET
   # — keeps the secret out of /nix/store. Pulled in via systemd's
@@ -166,6 +173,7 @@ in
         http_port = ports.grafana;
       };
       security = {
+        secret_key = "$__file{${config.age.secrets.grafana-secret-key.path}}";
         # Leave cookie_secure off: with it enabled, logins over plain HTTP
         # on the LAN (http://<host>:3001) silently fail because the browser
         # refuses to send the Secure-flagged session cookie back. The HTTPS

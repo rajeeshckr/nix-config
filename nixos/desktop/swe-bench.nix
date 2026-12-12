@@ -335,7 +335,9 @@ in {
 
   # Add helper scripts to system packages
   environment.systemPackages = [
-    pkgs.python312
+    # Python 3.12's optional docs fail with 26.11's Sphinx/docutils.
+    # Keep the benchmark interpreter without pulling that documentation build.
+    (builtins.removeAttrs pkgs.python312 [ "doc" ])
     mini-agent
     swe-bench-run
     swe-bench-test
